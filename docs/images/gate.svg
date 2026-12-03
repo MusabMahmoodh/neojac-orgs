@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="One request through the gate: the caller is jid(root); require checks a seat and a role; org_get proves the node is the org's by walking up its parents; each failed step is a Refused with a stable code and status.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+  <style>
+    .bg{fill:#fff}.step{fill:#f5f3fd;stroke:#d6cff5}.ok{fill:#e3f6f3;stroke:#2bb3a3}.no{fill:#fdecea;stroke:#e3a59e}
+    .t{fill:#1d1640}.s{fill:#5b557c}.r{fill:#a23b2e}.ln{stroke:#6d4bd8;stroke-width:2.5;fill:none}.ah{fill:#6d4bd8}.dn{stroke:#c0392b;stroke-width:2;fill:none;stroke-dasharray:5 5}
+    @media (prefers-color-scheme: dark){.bg{fill:#0d0c14}.step{fill:#15132a;stroke:#2e2952}.ok{fill:#0f2e2b;stroke:#46cdbd}.no{fill:#2e1512;stroke:#7a3b33}.t{fill:#ece9fb}.s{fill:#aaa3d0}.r{fill:#ff9a8d}.ln{stroke:#9a82f0}.ah{fill:#9a82f0}.dn{stroke:#ff7a6b}}
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  </style>
+  <rect class="bg" width="1200" height="400" rx="16"/>
+  <text class="t" x="40" y="52" font-size="24" font-weight="700">One request through the gate</text>
+  <g transform="translate(40,90)"><rect class="step" width="230" height="110" rx="12"/><text class="t" x="18" y="34" font-size="17" font-weight="700">Who is calling</text><text class="t mono" x="18" y="64" font-size="15">jid(root)</text><text class="s" x="18" y="90" font-size="14">never a header</text></g>
+  <path class="ln" d="M270 145 L318 145" marker-end="url(#a)"/>
+  <g transform="translate(326,90)"><rect class="step" width="250" height="110" rx="12"/><text class="t" x="18" y="34" font-size="17" font-weight="700">A seat, and the role</text><text class="t mono" x="18" y="64" font-size="15">require(org_id, "member")</text><text class="s" x="18" y="90" font-size="14">checked again by every def</text></g>
+  <path class="ln" d="M576 145 L624 145" marker-end="url(#a)"/>
+  <g transform="translate(632,90)"><rect class="step" width="270" height="110" rx="12"/><text class="t" x="18" y="34" font-size="17" font-weight="700">Is it this org's?</text><text class="t mono" x="18" y="64" font-size="15">org_get(org, id)</text><text class="s" x="18" y="90" font-size="14">every path up reaches this org</text></g>
+  <path class="ln" d="M902 145 L950 145" marker-end="url(#a)"/>
+  <g transform="translate(958,90)"><rect class="ok" width="200" height="110" rx="12"/><text class="t" x="18" y="34" font-size="17" font-weight="700">The record</text><text class="s" x="18" y="64" font-size="14">yours to read,</text><text class="s" x="18" y="86" font-size="14">or change as a member</text></g>
+  <path class="dn" d="M155 200 L155 262"/><path class="dn" d="M451 200 L451 262"/><path class="dn" d="M767 200 L767 262"/>
+  <g transform="translate(40,266)"><rect class="no" width="230" height="96" rx="12"/><text class="r mono" x="18" y="36" font-size="15">401 signed_out</text><text class="s" x="18" y="66" font-size="14">no one is signed in</text></g>
+  <g transform="translate(326,266)"><rect class="no" width="250" height="96" rx="12"/><text class="r mono" x="18" y="36" font-size="15">404 no_org</text><text class="r mono" x="18" y="62" font-size="15">403 role_too_low</text><text class="s" x="18" y="86" font-size="13">404 whether missing or not yours</text></g>
+  <g transform="translate(632,266)"><rect class="no" width="270" height="96" rx="12"/><text class="r mono" x="18" y="36" font-size="15">404 no_record</text><text class="s" x="18" y="64" font-size="13">another org's, a root's, an edge,</text><text class="s" x="18" y="84" font-size="13">the library's own nodes</text></g>
+</svg>

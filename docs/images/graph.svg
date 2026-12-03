@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="The graph: root.shared leads to one OrgDirectory, which leads to each Org; an Org leads to its seats, its invites and the app's records. Accounts' roots have no edge to or from any org; a seat stores the account's id as text.">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs>
+  <style>
+    .bg{fill:#fff}.box{fill:#f5f3fd;stroke:#d6cff5}.dir{fill:#1d1640}.dt{fill:#fff}.org{fill:#ffffff;stroke:#6d4bd8}.org2{fill:#ffffff;stroke:#2bb3a3}
+    .seat{fill:#efeafd;stroke:#6d4bd8}.inv{fill:#fff6e5;stroke:#d99a1e}.rec{fill:#e3f6f3;stroke:#2bb3a3}.root{fill:#f2f4f7;stroke:#9aa6b5}
+    .t{fill:#1d1640}.s{fill:#5b557c}.ln{stroke:#6d4bd8;stroke-width:2.2;fill:none}.ah{fill:#6d4bd8}.no{stroke:#c0392b;stroke-width:2.5;stroke-dasharray:7 6;fill:none}.nt{fill:#c0392b}
+    @media (prefers-color-scheme: dark){.bg{fill:#0d0c14}.box{fill:#15132a;stroke:#2e2952}.dir{fill:#ece9fb}.dt{fill:#0d0c14}.org{fill:#100e1f;stroke:#9a82f0}.org2{fill:#100e1f;stroke:#46cdbd}
+      .seat{fill:#211b44;stroke:#9a82f0}.inv{fill:#2c2310;stroke:#e6b04a}.rec{fill:#0f2e2b;stroke:#46cdbd}.root{fill:#161b22;stroke:#5d6b7c}.t{fill:#ece9fb}.s{fill:#aaa3d0}.ln{stroke:#9a82f0}.ah{fill:#9a82f0}.no{stroke:#ff7a6b}.nt{fill:#ff7a6b}}
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  </style>
+  <rect class="bg" width="1200" height="520" rx="16"/>
+  <text class="t" x="40" y="52" font-size="24" font-weight="700">How the graph is laid out</text>
+  <rect class="dir" x="60" y="90" width="220" height="56" rx="12"/><text class="dt mono" x="84" y="124" font-size="17">root.shared</text>
+  <path class="ln" d="M280 118 L360 118" marker-end="url(#a)"/>
+  <rect class="dir" x="368" y="90" width="230" height="56" rx="12"/><text class="dt mono" x="390" y="124" font-size="17">OrgDirectory</text>
+  <text class="s" x="372" y="170" font-size="14">serial: changed by every create</text>
+  <path class="ln" d="M598 118 C680 118 660 230 730 230" marker-end="url(#a)"/>
+  <path class="ln" d="M598 118 C700 118 700 450 730 450" marker-end="url(#a)"/>
+  <g transform="translate(738,190)">
+    <rect class="org" width="420" height="186" rx="14" stroke-width="2.5"/>
+    <text class="t" x="20" y="32" font-size="18" font-weight="700">Org "acme"</text><text class="s" x="20" y="170" font-size="14">serial: changed by every seat change</text>
+    <rect class="seat" x="20" y="52" width="120" height="40" rx="8"/><text class="t mono" x="32" y="77" font-size="13">Member</text>
+    <rect class="seat" x="20" y="102" width="120" height="40" rx="8"/><text class="t mono" x="32" y="127" font-size="13">Member</text>
+    <rect class="inv" x="150" y="52" width="110" height="40" rx="8"/><text class="t mono" x="162" y="77" font-size="13">Invite</text>
+    <rect class="rec" x="272" y="52" width="130" height="40" rx="8"/><text class="t mono" x="284" y="77" font-size="13">your Task</text>
+    <rect class="rec" x="272" y="102" width="130" height="40" rx="8"/><text class="t mono" x="284" y="127" font-size="13">your Doc</text>
+  </g>
+  <g transform="translate(738,410)">
+    <rect class="org2" width="420" height="80" rx="14" stroke-width="2.5"/>
+    <text class="t" x="20" y="32" font-size="18" font-weight="700">Org "globex"</text><text class="s" x="20" y="58" font-size="14">its own seats, invites and records</text>
+  </g>
+  <g transform="translate(60,220)">
+    <rect class="box" width="560" height="270" rx="14"/>
+    <text class="s" x="20" y="34" font-size="16">Accounts</text>
+    <rect class="root" x="20" y="54" width="160" height="50" rx="10"/><text class="t mono" x="36" y="85" font-size="15">alice's root</text>
+    <rect class="root" x="20" y="120" width="160" height="50" rx="10"/><text class="t mono" x="36" y="151" font-size="15">bob's root</text>
+    <text class="s" x="210" y="76" font-size="15">A seat keeps the account's id as text:</text>
+    <text class="t mono" x="210" y="102" font-size="15">Member(account="3f9a...", role="owner")</text>
+    <text class="s" x="210" y="146" font-size="15">so no edge joins an org to a root, and</text>
+    <text class="s" x="210" y="168" font-size="15">nothing walks from an org to anyone's root.</text>
+    <text class="s" x="20" y="222" font-size="15">Records hang under their org, never under a root.</text>
+    <text class="s" x="20" y="246" font-size="15">An org keeps its directory edge, so losing seats never removes it.</text>
+  </g>
+  <path class="no" d="M620 310 L732 300"/><text class="nt" x="640" y="330" font-size="15" font-weight="700">no edge</text>
+</svg>

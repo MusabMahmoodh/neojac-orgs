@@ -1,27 +1,61 @@
-# orgs: organisations for neojac apps
+<p align="center">
+  <img src="docs/images/banner.svg" alt="neojac-orgs: organisations for neojac apps, one gate for every org's data, a checker that fails the build around it" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/MusabMahmoodh/neojac-orgs/releases/tag/v0.1.1"><img alt="release" src="https://img.shields.io/badge/release-v0.1.1-6d4bd8"></a>
+  <img alt="neojac 0.5.8" src="https://img.shields.io/badge/neojac-0.5.8-2bb3a3">
+  <img alt="standard and Postgres places" src="https://img.shields.io/badge/places-standard%20%7C%20Postgres-5a6b7d">
+  <img alt="safeguards 57 of 57" src="https://img.shields.io/badge/safeguards-57%2F57-6d4bd8">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-5a6b7d"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#the-checker">The checker</a> &middot;
+  <a href="#what-has-been-tested">Tested</a> &middot;
+  <a href="#not-safe">Not safe</a> &middot;
+  <a href="DESIGN.md">Design</a> &middot;
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
 `orgs` is a library for [neojac](https://github.com/jaseci-labs/neojac) apps that serve more than one
-organisation. It keeps the organisations, the seats in them with their roles, the invites, and the
-org each account is working in, and it is the one gate through which an org's data is read and
-written. A checker, `tools/check_scope`, fails a build where the app's code reaches around the gate.
+organisation. It keeps the organisations, the seats in them with their roles, the invites, and the org
+each account is working in, and it is **the one gate through which an org's data is read and written**.
+A checker, `tools/check_scope`, fails the build where the app's code reaches around the gate.
 
 > [!NOTE]
-> **Status: new.** It has been tested as [below](#what-has-been-tested), on neojac 0.5.8, and has not
-> run in production. This is a community library. It is not part of neojac and is not an official
-> neojac library.
+> **Status: new.** Use a release by its tag. It has been tested as [below](#what-has-been-tested), on
+> neojac 0.5.8, with the standard plugins and with [neojac-postgres](https://github.com/MusabMahmoodh/neojac-postgres),
+> and has not run in production.
+>
+> This is a community library. It is not part of neojac and is not an official neojac library.
 
-## Why
+## Why neojac-orgs
 
-neojac records an access level with `grant()` but checks none: an endpoint that calls `jobj(id)`
-reads, changes and removes any node whose id it is given, `allroots()` reaches every account's
-root, and a backward edge from a node two accounts share leads to both accounts' roots. A `store`
-plugin can't help, because it is never told who is calling. So an app with organisations builds
-its own boundary. `orgs` is that boundary, written once and tested, so apps don't each write a
-different one. [DESIGN.md](DESIGN.md) says why it is built as it is.
+neojac records an access level with `grant()` but checks none: an endpoint that calls `jobj(id)` reads,
+changes and removes any node whose id it is given, `allroots()` reaches every account's root, and a
+backward edge from a node two accounts share leads to both accounts' roots. A `store` plugin can't help,
+because it is never told who is calling. So every app with organisations builds its own boundary, and
+apps that build it differently leak differently. `orgs` is that boundary, written once and tested.
+
+| | |
+|---|---|
+| 🚪 **One gate** | `require`, `org_add`, `org_get`, `org_list`, `org_remove`, `org_file`: every read and write of an org's data goes through them |
+| 🪪 **The caller from `root`** | An account is its `jid(root)`, never an email or a header. An `Org` value opens nothing by itself: every def checks the caller again |
+| 🧱 **No path to anyone's root** | Records hang under their org, seats keep account ids as text, and no edge joins an org to a root |
+| 🕵️ **Ids tell outsiders nothing** | Someone else's org or record answers 404 exactly as a missing one does |
+| 🎟️ **Invites that can't be replayed** | Links whose secret only its hash keeps; one use, an expiry, revocable, and dead once the inviter loses the role |
+| 🔁 **Safe on many instances** | Slugs, invites, seats and the last owner hold with 20 callers at once on two instances, on SQLite and on Postgres |
+| 🚨 **A checker in the build** | `jobj`, `allroots`, backward walks, identity from headers: a failed build with `file:line`, outside modules you trust |
+| 🧪 **Proven to bite** | 57 deliberate breaks of the gate, each one caught by the tests |
 
 ## Quick start
 
-**1. Declare it** in the app's `jac.toml`:
+neojac 0.5.8. The repository's root is the library.
+
+**1. Declare it** in the app's `jac.toml`, then `neojac install`:
 
 ```toml
 [packages]
@@ -31,7 +65,7 @@ orgs = { git = "https://github.com/MusabMahmoodh/neojac-orgs", rev = "v0.1.1" }
 **2. Keep the org's data under the org,** and reach it only through the library:
 
 ```jac
-import from orgs { Refused, id_of, org_add, org_create, org_get, org_list, require }
+import from orgs { Refused, id_of, org_add, org_create, org_get, require }
 
 node Task {
     has title: str,
@@ -55,21 +89,35 @@ def:prot finish(team: str, task: str) -> bool {
 }
 ```
 
-`require` raises `Refused` for a caller with no seat or too low a role. Each `Refused` has a stable
-`code` and the HTTP `status` to answer with. [examples/teams](examples/teams) is a whole app that turns
-them into replies (`401`, `403`, `404`, `409`, `410`) with neojac's `Response`.
+Bodies go in `impl/` in a real project, as neojac's clean rules ask. A refusal is a `Refused` with a
+stable `code` and the HTTP `status` to answer with; [examples/teams](examples/teams) is a whole app that
+turns them into `401`, `403`, `404`, `409` and `410` replies with neojac's `Response`.
 
 **3. Run the checker** in the app's build:
 
 ```sh
-neojac run check_scope -- /path/to/the/app     # in tools/check_scope
+neojac run check_scope -- /path/to/the/app     # from tools/check_scope
 ```
 
-**4. Make the directory once** before a second instance takes traffic: call `orgs_ready()` from one
-instance (for example from an internal endpoint you call after the first deploy). See
-[not safe](#not-safe).
+**4. Make the directory once,** from one instance, before a second takes traffic: call `orgs_ready()`
+(for example from an internal endpoint after the first deploy). See [not safe](#not-safe).
 
-## The library
+## How it works
+
+<p align="center">
+  <img src="docs/images/graph.svg" alt="The graph: root.shared leads to one OrgDirectory, which leads to each Org; an Org leads to its seats, its invites and the app's records; accounts' roots have no edge to or from any org" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/gate.svg" alt="One request: the caller is jid(root); require checks a seat and a role; org_get proves the node is the org's; each failed step is a Refused with a stable code and status" width="100%">
+</p>
+
+A step that finds and then writes (a new slug, a used invite, a seat change) also changes one row that
+every competing call changes, so on several instances the second write is refused and its call runs
+again on the first one's result. [DESIGN.md](DESIGN.md) has the measurements and what was turned down.
+
+<details>
+<summary><b>The library's defs</b>: what each does and what it refuses</summary>
 
 | Def | Does | Refuses with |
 |---|---|---|
@@ -92,7 +140,13 @@ instance (for example from an internal endpoint you call after the first deploy)
 Roles: `owner > admin > member > viewer`. An account is its `jid(root)`, never an email or a header.
 An `Org` value opens nothing by itself: every def checks the caller again.
 
-### Refusals
+Roles: `owner > admin > member > viewer`. No one gives a role above their own or changes a seat above
+their own, and an org always keeps an owner.
+
+</details>
+
+<details>
+<summary><b>Refusals</b>: each code and the status to answer with</summary>
 
 | Code | Status | | Code | Status |
 |---|---|---|---|---|
@@ -104,11 +158,28 @@ An `Org` value opens nothing by itself: every def checks the caller again.
 `no_org` is the answer both for an org that isn't there and for one the caller holds no seat in, and
 `no_record` both for a missing record and for another org's, so ids tell an outsider nothing.
 
+`no_org` is the answer both for an org that isn't there and for one the caller holds no seat in, and
+`no_record` both for a missing record and for another org's.
+
+</details>
+
 ## The checker
 
-`tools/check_scope` reads every `.jac` file of the app that its `jac.toml` doesn't exclude (nested
-projects are skipped), and prints `file:line: rule why` for each of these, outside the modules the app
-lists as trusted:
+`tools/check_scope` reads every `.jac` file of the app that its `jac.toml` doesn't exclude, and prints
+`file:line: rule why` for each finding outside the modules the app trusts. It exits 1 when it finds
+anything, and 0 with `check_scope: clean, N modules read`.
+
+```text
+reports/export.jac:3: S1 jobj reaches any node by its id, past every org
+teams/impl/admin.impl.jac:41: S8 trusted_list checks no caller: only a trusted module may use it
+check_scope: 2 findings: see the README's checker section
+```
+
+A trusted module is named in `orgs-scope.txt` at the app's root, one per line: `trust jobs/drain.jac`
+(globs work).
+
+<details>
+<summary><b>The rules</b></summary>
 
 | Rule | Finds |
 |---|---|
@@ -122,8 +193,7 @@ lists as trusted:
 | S8 | a `trusted_*` def |
 | S9 | a link into a root (`++> root`) |
 
-A trusted module is named in `orgs-scope.txt` at the app's root, one per line: `trust jobs/drain.jac`
-(globs work). The checker exits 1 when it finds anything, and 0 with `check_scope: clean`.
+</details>
 
 ## What has been tested
 
@@ -191,8 +261,9 @@ org, since finding the org's own profile reads them.
 ## Safeguards
 
 A safeguard suite (`tests`, `breaks`) makes each check in the library let callers through, one at a
-time, rebuilds, and runs the part of the tests that should catch it. On the code above: **57 of 57 caught.** The list is in `tests/impl/breaks.impl.jac`; a break whose edit no longer
-matches the library stops the run instead of passing.
+time, rebuilds, and runs the part of the tests that should catch it. On the code above: **57 of 57
+caught.** The list is in `tests/impl/breaks.impl.jac`; a break whose edit no longer matches the library
+stops the run instead of passing.
 
 ## License
 
