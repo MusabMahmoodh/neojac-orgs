@@ -1,0 +1,177 @@
+# orgs: organisations for neojac apps
+
+`orgs` is a library for [neojac](https://github.com/jaseci-labs/neojac) apps that serve more than one
+organisation. It keeps the organisations, the seats in them with their roles, the invites, and the
+org each account is working in, and it is the one gate through which an org's data is read and
+written. A checker, `tools/check_scope`, fails a build where the app's code reaches around the gate.
+
+> [!NOTE]
+> **Status: new.** It has been tested as [below](#what-has-been-tested), on neojac 0.5.8, and has not
+> run in production. This is a community library. It is not part of neojac and is not an official
+> neojac library.
+
+## Why
+
+neojac records an access level with `grant()` but checks none: an endpoint that calls `jobj(id)`
+reads, changes and removes any node whose id it is given, `allroots()` reaches every account's
+root, and a backward edge from a node two accounts share leads to both accounts' roots. A `store`
+plugin can't help, because it is never told who is calling. So an app with organisations builds
+its own boundary. `orgs` is that boundary, written once and tested, so apps don't each write a
+different one. [DESIGN.md](DESIGN.md) says why it is built as it is.
+
+## Quick start
+
+**1. Declare it** in the app's `jac.toml`:
+
+```toml
+[packages]
+orgs = { git = "https://github.com/MusabMahmoodh/neojac-orgs", rev = "v0.1.0" }
+```
+
+**2. Keep the org's data under the org,** and reach it only through the library:
+
+```jac
+import from orgs { Refused, id_of, org_add, org_create, org_get, org_list, require }
+
+node Task {
+    has title: str,
+        done: bool = False;
+}
+
+def:prot new_team(name: str, slug: str) -> str {
+    return id_of(org_create(name, slug));
+}
+
+def:prot add_task(team: str, title: str) -> str {
+    return org_add(require(team, "member"), Task(title=title));
+}
+
+def:prot finish(team: str, task: str) -> bool {
+    t = org_get(require(team, "member"), task, "member");
+    if isinstance(t, Task) {
+        t.done = True;
+    }
+    return True;
+}
+```
+
+`require` raises `Refused` for a caller with no seat or too low a role. Each `Refused` has a stable
+`code` and the HTTP `status` to answer with. [examples/teams](examples/teams) is a whole app that turns
+them into replies (`401`, `403`, `404`, `409`, `410`) with neojac's `Response`.
+
+**3. Run the checker** in the app's build:
+
+```sh
+neojac run check_scope -- /path/to/the/app     # in tools/check_scope
+```
+
+**4. Make the directory once** before a second instance takes traffic: call `orgs_ready()` from one
+instance (for example from an internal endpoint you call after the first deploy). See
+[not safe](#not-safe).
+
+## The library
+
+| Def | Does | Refuses with |
+|---|---|---|
+| `org_create(name, slug)` | Makes an org; the caller is its owner | `signed_out`, `bad_name`, `bad_slug`, `slug_taken` |
+| `require(org_id, role="member")` | The gate: the caller holds a seat of at least `role` | `signed_out`, `no_org`, `role_too_low`, `bad_role` |
+| `active(role="member")` | The org the caller chose, or their only org, through `require` | as `require`, and `no_active` |
+| `set_active(org_id)`, `my_orgs()`, `role_in(org)`, `org_by_slug(slug)`, `id_of(org)` | Choosing and finding orgs | as `require` |
+| `org_add(org, rec)` | Puts a new node of the app's under the org | `role_too_low`, `bad_record` |
+| `org_get(org, id, role="viewer")` | The node with that id, once proven to be the org's | `no_record` |
+| `org_list(org)` | The org's own records | as `require` |
+| `org_remove(org, id)` | Takes a record out (member and up) | `no_record` |
+| `org_file(org, id, field, key="")` | The bytes of a record's file | `no_record` |
+| `invite(org, role, ttl_s)`, `invites(org)`, `invite_id(org, token)`, `revoke_invite(org, id)` | Invite links (admin and up) | `role_above_yours`, `bad_ttl`, `no_invite` |
+| `accept(token)` | Joins with the invite's role | `no_invite`, `invite_used`, `invite_expired`, `invite_revoked`, `already_member` |
+| `members(org)`, `set_role(org, account, role)`, `remove_member(org, account)`, `leave(org)` | Seats | `no_member`, `role_too_low`, `role_above_yours`, `last_owner` |
+| `org_rename(org, name)`, `org_delete(org)` | Admin; owner | as `require` |
+| `orgs_ready()` | Makes the directory | |
+| `trusted_orgs()`, `trusted_list(org)`, `trusted_get(org, id)`, `trusted_create(name, slug)`, `trusted_invite(org, role, ttl_s)` | For code that runs for no one (a scheduled function, a migration). They check no caller | |
+
+Roles: `owner > admin > member > viewer`. An account is its `jid(root)`, never an email or a header.
+An `Org` value opens nothing by itself: every def checks the caller again.
+
+### Refusals
+
+| Code | Status | | Code | Status |
+|---|---|---|---|---|
+| `signed_out` | 401 | | `no_record` | 404 |
+| `bad_name`, `bad_slug`, `bad_role`, `bad_ttl`, `bad_record` | 400 | | `no_invite` | 404 |
+| `role_too_low`, `role_above_yours` | 403 | | `invite_used`, `invite_expired`, `invite_revoked` | 410 |
+| `no_org`, `no_active`, `no_member` | 404 | | `slug_taken`, `already_member`, `last_owner` | 409 |
+
+`no_org` is the answer both for an org that isn't there and for one the caller holds no seat in, and
+`no_record` both for a missing record and for another org's, so ids tell an outsider nothing.
+
+## The checker
+
+`tools/check_scope` reads every `.jac` file of the app that its `jac.toml` doesn't exclude (nested
+projects are skipped), and prints `file:line: rule why` for each of these, outside the modules the app
+lists as trusted:
+
+| Rule | Finds |
+|---|---|
+| S1 | `jobj`, imported from `stdjac` or called as `stdjac.jobj` |
+| S2 | `allroots` |
+| S3 | `remove` from `stdjac` |
+| S4 | `grant`, which records a level nothing checks |
+| S5 | a backward edge (`<--`, `<-:`, `<++`) |
+| S6 | identity read from a request's headers (`authorization`, `cookie`, `x-user...`, `x-email...`, `x-org...`, `x-auth...`, `x-forwarded-user`) |
+| S7 | the library's own nodes imported (`Member`, `Invite`, `ActiveOrg`, `OrgDirectory`) |
+| S8 | a `trusted_*` def |
+| S9 | a link into a root (`++> root`) |
+
+A trusted module is named in `orgs-scope.txt` at the app's root, one per line: `trust jobs/drain.jac`
+(globs work). The checker exits 1 when it finds anything, and 0 with `check_scope: clean`.
+
+## What has been tested
+
+All on neojac 0.5.8, Linux x86_64, built native apps, real accounts signed up through the app, real
+HTTP calls. See [tests/README.md](tests/README.md).
+
+RESULTS_TABLE
+
+## What has not been tested
+
+- macOS and Windows, a `cpython` space, a browser space calling the library.
+- More than two instances at once, and instances on more than one machine.
+- An org of many thousands of seats or records: `my_orgs`, `active` and the slug check read every org
+  in the directory, and seat lookups read every seat of an org, since neojac has no index (issue 134).
+
+## Not safe
+
+- **The checker is a convention, not a wall.** It reads source text; it doesn't follow names through
+  aliases into other modules, and an app can turn it off by not running it. Until neojac checks access
+  itself, an app that calls `jobj` in a trusted module can still reach any node.
+- **The checker sees calls, not types.** It doesn't stop `org ++> node` or a field written on an `Org`
+  value, which skip the role check that `org_add` makes; add records with `org_add`. It skips nested
+  projects and directories named `eco`, `dist`, `node_modules` and `.jac`, and prints how many modules
+  it read so a short count shows.
+- **A member can hide one of their org's records** by giving it a parent with no parent of its own:
+  `org_get` then refuses it, for everyone. Records stay in the store until an owner deletes the org.
+- **Seats show account ids** (`jid(root)`) to the org's members. An id is no credential, but an app that
+  keeps `jobj` in a trusted module can reach a root by it.
+- **A file's id reads its bytes.** neojac serves `/__jac/files/<id>` to anyone holding the id, with no
+  check, and removing a member doesn't take that away. `org_file` gives bytes, never the `File`: never
+  send a `File` or its id to a client.
+- **The first moment of a fresh store.** Two instances that make the very first org at the same moment
+  may both keep one with the same slug, because no row exists yet for them to collide on. Seen once in
+  round 0 of a 20-round run; in none of 10 fresh stores tried for it. `orgs_ready()` from one instance
+  first closes it.
+- **A refused write and `remove()`.** On neojac 0.5.8, a call whose write another instance's write got
+  ahead of runs again, but a node it removed stays removed in memory. The library never removes seats
+  (they are marked `left`), so its rules hold; an app's own `org_remove` of a record may be reported as
+  `no_record` on the rerun although it was removed.
+- **What an endpoint changed before it raised** is written with the next write (neojac's rule). Every
+  refusal here comes before the library changes anything, but an app that changes a record and then
+  raises keeps the change.
+
+## Safeguards
+
+A safeguard suite (`tests`, `breaks`) makes each check in the library let callers through, one at a
+time, rebuilds, and runs the part of the tests that should catch it. SAFEGUARDS_LINE
+
+## License
+
+MIT. See [LICENSE](LICENSE).

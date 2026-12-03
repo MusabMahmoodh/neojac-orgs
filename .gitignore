@@ -1,0 +1,4 @@
+.jac/
+dist/
+eco/
+*.lock.tmp
