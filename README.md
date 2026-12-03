@@ -130,7 +130,27 @@ A trusted module is named in `orgs-scope.txt` at the app's root, one per line: `
 All on neojac 0.5.8, Linux x86_64, built native apps, real accounts signed up through the app, real
 HTTP calls. See [tests/README.md](tests/README.md).
 
-RESULTS_TABLE
+Run on 2026-12-03 at commit `ce62a7e` and the README commit after it (the library is the same), neojac
+0.5.8 (4fed0104efea):
+
+| Suite | Standard plugins | Postgres place (neojac-postgres 0.2.1) |
+|---|---|---|
+| API and isolation, one instance, a restart (`api`) | 160 of 160 | 160 of 160 |
+| Races, two instances on one store, 20 at once, 20 rounds each (`race`) | 5 of 5 | 5 of 5 |
+| The checker and the example app (`check`) | 15 of 15 | |
+| Safeguards (`breaks`) | 57 of 57 caught | |
+
+The races: one slug made once, one invite used once, one caller with two invites getting one seat, two
+owners leaving at once leaving one owner. The first moment of a fresh store, measured and not counted:
+0 of 10 fresh stores made a slug twice, in each of the last runs on both places; once, in an earlier run,
+round 0 did.
+
+A private app of about 40 served modules has been ported onto the library: two orgs, real
+accounts, every served route, on one instance and on two Postgres-place instances, each 40 of 40, with a
+route that skips the gate turning the probe red, and the checker clean on its tree (and finding each of
+two planted calls). Its gated routes answered 13 to 21% faster than the code they replaced, and its
+memory was unchanged; that was with one org and no records, and the cost grows with the records in an
+org, since finding the org's own profile reads them.
 
 ## What has not been tested
 
@@ -170,7 +190,8 @@ RESULTS_TABLE
 ## Safeguards
 
 A safeguard suite (`tests`, `breaks`) makes each check in the library let callers through, one at a
-time, rebuilds, and runs the part of the tests that should catch it. SAFEGUARDS_LINE
+time, rebuilds, and runs the part of the tests that should catch it. On the code above: **57 of 57 caught.** The list is in `tests/impl/breaks.impl.jac`; a break whose edit no longer
+matches the library stops the run instead of passing.
 
 ## License
 
