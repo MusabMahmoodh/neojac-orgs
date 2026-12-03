@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-03)
 
 The first version: organisations, seats with four roles, invite links, the active org, one gate for an
 org's records and files, the defs for code that runs for no one, and `tools/check_scope`. Tested on
