@@ -1,0 +1,6 @@
+[project]
+name = "orgs"
+kind = "library"
+version = "0.1.1"
+neojac = "0.5.8"
+exclude = ["tests/*", "tools/*", "examples/*"]

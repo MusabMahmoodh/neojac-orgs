@@ -18,7 +18,7 @@ with entry:__main__ {
         dir=os.path.abspath(needed("WORK")),
         repo=os.path.dirname(os.getcwd()),
     );
-    if not os.path.exists(os.path.join(w.repo, "orgs", "__init__.jac")) {
+    if not os.path.exists(os.path.join(w.repo, "__init__.jac")) {
         sys.stderr.write("run this in the tests directory\n");
         sys.exit(2);
     }

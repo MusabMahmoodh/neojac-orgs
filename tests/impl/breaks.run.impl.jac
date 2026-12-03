@@ -1,10 +1,9 @@
 impl broken(w: Work, b: Break, k: int) -> str {
     place = w.at(f"broken{k}");
-    shutil.copytree(
-        os.path.join(w.repo, "orgs"),
-        os.path.join(place, "orgs"),
-        ignore=shutil.ignore_patterns(".jac", "dist"),
-    );
+    shutil.copytree(os.path.join(w.repo, "impl"), os.path.join(place, "orgs", "impl"));
+    for part in ["__init__.jac", "archwire.jac", "jac.toml"] {
+        shutil.copy(os.path.join(w.repo, part), os.path.join(place, "orgs", part));
+    }
     for e in b.edits {
         path = os.path.join(place, "orgs", e.path);
         with open(path) as f {

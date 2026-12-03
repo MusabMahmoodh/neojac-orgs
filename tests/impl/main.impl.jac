@@ -1,5 +1,5 @@
 impl standard(w: Work, port: int, name: str, count: int) -> list[Instance] {
-    program = w.program("app", os.path.join(w.repo, "orgs"));
+    program = w.program("app", w.repo);
     return [instance(w, program, port + k, f"{name}{k}", w.store(name)) for k in range(count)];
 }
 
@@ -18,7 +18,7 @@ impl api_tests(w: Work, c: Checks, port: int, only: str) {
 
 impl race_tests(w: Work, c: Checks, port: int, rounds: int, only: str) {
     if only == "" or only == "window" {
-        print("measured: " + window(w, w.program("app", os.path.join(w.repo, "orgs")), port, 10));
+        print("measured: " + window(w, w.program("app", w.repo), port, 10));
     }
     both = standard(w, port, "race", 2);
     try {

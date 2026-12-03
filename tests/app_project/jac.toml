@@ -2,4 +2,4 @@
 name = "orgsapp"
 
 [packages]
-orgs = { path = "../../orgs" }
+orgs = { path = "../.." }

@@ -25,7 +25,7 @@ different one. [DESIGN.md](DESIGN.md) says why it is built as it is.
 
 ```toml
 [packages]
-orgs = { git = "https://github.com/MusabMahmoodh/neojac-orgs", rev = "v0.1.0" }
+orgs = { git = "https://github.com/MusabMahmoodh/neojac-orgs", rev = "v0.1.1" }
 ```
 
 **2. Keep the org's data under the org,** and reach it only through the library:
@@ -130,8 +130,9 @@ A trusted module is named in `orgs-scope.txt` at the app's root, one per line: `
 All on neojac 0.5.8, Linux x86_64, built native apps, real accounts signed up through the app, real
 HTTP calls. See [tests/README.md](tests/README.md).
 
-Run on 2026-12-03 at commit `ce62a7e` and the README commit after it (the library is the same), neojac
-0.5.8 (4fed0104efea):
+Run on 2026-12-03 on neojac 0.5.8 (4fed0104efea), with the library's code as released. After 0.1.1 moved
+it to the repository's root, `api`, `race` and `check` ran again on the standard plugins (180 of 180) with
+three of the breaks (all caught).
 
 | Suite | Standard plugins | Postgres place (neojac-postgres 0.2.1) |
 |---|---|---|

@@ -2,4 +2,4 @@
 name = "teams"
 
 [packages]
-orgs = { path = "../../orgs" }
+orgs = { path = "../.." }

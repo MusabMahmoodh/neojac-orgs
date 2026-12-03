@@ -134,10 +134,7 @@ impl example_tests(w: Work, c: Checks, port: int) {
     );
     write_file(
         os.path.join(project, "jac.toml"),
-        f"[project]\n"
-        f"name = \"teams\"\n\n"
-        f"[packages]\n"
-        f"orgs = {{ path = \"{os.path.join(w.repo, 'orgs')}\" }}\n",
+        f"[project]\nname = \"teams\"\n\n[packages]\norgs = {{ path = \"{w.repo}\" }}\n",
     );
     built = run([w.neojac, "build", "teams", "-o", w.at("teams_bin")], cwd=project);
     c.note(built.code == 0, "the example builds", (built.out + built.err)[-500:]);
